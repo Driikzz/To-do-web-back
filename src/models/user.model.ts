@@ -1,4 +1,4 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, ObjectId } from 'mongoose';
 
 export interface IUser extends Document {
   firstname: string;
@@ -7,6 +7,7 @@ export interface IUser extends Document {
   password: string;
   createdAt: Date;
   updatedAt: Date;
+  spaceList: ObjectId[];
 }
 
 const userSchema = new Schema<IUser>(
@@ -32,6 +33,11 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: true,
       minlength: 6,
+    },
+    spaceList: {
+      type: [Schema.Types.ObjectId],
+      ref: 'Space',
+      default: [],
     },
   },
   { timestamps: true },
