@@ -1,0 +1,557 @@
+{
+  "baseUrl": "http://localhost:4000/api",
+  "authentication": {
+    "header": {
+      "name": "Authorization",
+      "format": "Bearer <token>",
+      "note": "Toutes les routes protégées (sauf /auth/*) nécessitent ce header"
+    }
+  },
+  "routes": {
+    "auth": {
+      "register": {
+        "method": "POST",
+        "path": "/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "firstname": "string - requis",
+          "lastname": "string - requis",
+          "email": "string - requis, format email",
+          "password": "string - requis, min 8 caractères"
+        },
+        "responseSuccess": {
+          "status": 201,
+          "body": {
+            "user": {
+              "id": "string - MongoDB ObjectId",
+              "email": "string",
+              "firstname": "string",
+              "lastname": "string",
+              "createdAt": "string - ISO 8601",
+              "updatedAt": "string - ISO 8601"
+            },
+            "token": "string - JWT token"
+          }
+        },
+        "responseError": {
+          "status": 400,
+          "body": {
+            "message": "string - message d'erreur"
+          }
+        },
+        "note": "Crée un nouvel utilisateur et retourne le token JWT"
+      },
+      "login": {
+        "method": "POST",
+        "path": "/auth/login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "string - requis",
+          "password": "string - requis"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "user": {
+              "id": "string - MongoDB ObjectId",
+              "email": "string",
+              "firstname": "string",
+              "lastname": "string",
+              "createdAt": "string - ISO 8601",
+              "updatedAt": "string - ISO 8601"
+            },
+            "token": "string - JWT token"
+          }
+        },
+        "responseError": {
+          "status": 401,
+          "body": {
+            "message": "string - ex: Email ou mot de passe incorrect"
+          }
+        },
+        "note": "Authentifie l'utilisateur et retourne le token JWT"
+      }
+    },
+    "users": {
+      "search": {
+        "method": "GET",
+        "path": "/users/search",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "queryParams": {
+          "q": "string - requis, terme de recherche"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": [
+            {
+              "id": "string - MongoDB ObjectId",
+              "firstname": "string",
+              "lastname": "string",
+              "email": "string"
+            }
+          ]
+        },
+        "responseError": {
+          "status": 401,
+          "body": {
+            "message": "string - ex: Non autorisé"
+          }
+        },
+        "note": "Recherche des utilisateurs par nom, prénom ou email. Retourne un tableau (vide si aucun résultat). Limite recommandée: 10 résultats max. Recherche insensible à la casse."
+      },
+      "getByEmail": {
+        "method": "GET",
+        "path": "/users/:email",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "email": "string - email encodé en URL"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "firstname": "string",
+            "lastname": "string",
+            "email": "string"
+          }
+        },
+        "responseError": {
+          "status": 404,
+          "body": {
+            "message": "string - ex: Utilisateur introuvable"
+          }
+        },
+        "note": "Récupère un utilisateur par son email exact"
+      }
+    },
+    "spaces": {
+      "list": {
+        "method": "GET",
+        "path": "/spaces",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": [
+            {
+              "id": "string - MongoDB ObjectId",
+              "name": "string",
+              "description": "string",
+              "maxUsers": "number",
+              "adminList": ["string - MongoDB ObjectId"],
+              "usersList": ["string - MongoDB ObjectId"],
+              "createdAt": "string - ISO 8601",
+              "updatedAt": "string - ISO 8601"
+            }
+          ]
+        },
+        "responseError": {
+          "status": 401,
+          "body": {
+            "message": "string - ex: Non autorisé"
+          }
+        },
+        "note": "CRITIQUE: Retourne UNIQUEMENT les espaces où l'utilisateur authentifié est présent (dans adminList OU usersList). Retourne un tableau vide [] si aucun espace. C'est essentiel pour que le front affiche les bons espaces."
+      },
+      "get": {
+        "method": "GET",
+        "path": "/spaces/:spaceId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "maxUsers": "number",
+            "adminList": ["string - MongoDB ObjectId"],
+            "usersList": ["string - MongoDB ObjectId"],
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "responseError": {
+          "status": 404,
+          "body": {
+            "message": "string - ex: Espace introuvable"
+          }
+        },
+        "note": "Récupère un espace spécifique. Vérifier que l'utilisateur a accès à cet espace."
+      },
+      "create": {
+        "method": "POST",
+        "path": "/spaces",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "string - requis",
+          "description": "string - optionnel",
+          "maxUsers": "number - optionnel, défaut 10",
+          "adminList": ["string - MongoDB ObjectId"] - optionnel, tableau vide par défaut,
+          "usersList": ["string - MongoDB ObjectId"] - optionnel, tableau vide par défaut
+        },
+        "responseSuccess": {
+          "status": 201,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "maxUsers": "number",
+            "adminList": ["string - MongoDB ObjectId"],
+            "usersList": ["string - MongoDB ObjectId"],
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "responseError": {
+          "status": 400,
+          "body": {
+            "message": "string - ex: Le nom est requis"
+          }
+        },
+        "note": "CRITIQUE: Le backend DOIT automatiquement ajouter l'utilisateur créateur dans adminList ET usersList (même si non fourni dans le body)."
+      },
+      "update": {
+        "method": "PUT",
+        "path": "/spaces/:spaceId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "body": {
+          "name": "string - optionnel",
+          "description": "string - optionnel",
+          "maxUsers": "number - optionnel",
+          "adminList": ["string - MongoDB ObjectId"] - optionnel,
+          "usersList": ["string - MongoDB ObjectId"] - optionnel
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "maxUsers": "number",
+            "adminList": ["string - MongoDB ObjectId"],
+            "usersList": ["string - MongoDB ObjectId"],
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "responseError": {
+          "status": 403,
+          "body": {
+            "message": "string - ex: Vous n'êtes pas administrateur de cet espace"
+          }
+        },
+        "note": "Met à jour un espace. Seuls les admins peuvent modifier un espace."
+      },
+      "delete": {
+        "method": "DELETE",
+        "path": "/spaces/:spaceId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "message": "string - ex: Espace supprimé avec succès"
+          }
+        },
+        "responseError": {
+          "status": 403,
+          "body": {
+            "message": "string - ex: Vous n'êtes pas administrateur de cet espace"
+          }
+        },
+        "note": "Supprime un espace. Seuls les admins peuvent supprimer un espace."
+      },
+      "addUser": {
+        "method": "POST",
+        "path": "/spaces/:spaceId/addUser",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "body": {
+          "userId": "string - requis, MongoDB ObjectId de l'utilisateur à ajouter"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "maxUsers": "number",
+            "adminList": ["string - MongoDB ObjectId"],
+            "usersList": ["string - MongoDB ObjectId"],
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "responseError400": {
+          "status": 400,
+          "body": {
+            "message": "string - ex: L'utilisateur est déjà dans cet espace ou Limite de utilisateurs atteinte"
+          }
+        },
+        "responseError403": {
+          "status": 403,
+          "body": {
+            "message": "string - ex: Vous n'êtes pas administrateur de cet espace"
+          }
+        },
+        "note": "Ajoute un utilisateur à l'espace. L'utilisateur est ajouté dans usersList. Seuls les admins peuvent ajouter des utilisateurs. Vérifier que l'utilisateur n'est pas déjà dans l'espace et que maxUsers n'est pas atteint."
+      },
+      "removeUser": {
+        "method": "POST",
+        "path": "/spaces/:spaceId/removeUser",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "body": {
+          "userId": "string - requis, MongoDB ObjectId de l'utilisateur à retirer"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "maxUsers": "number",
+            "adminList": ["string - MongoDB ObjectId"],
+            "usersList": ["string - MongoDB ObjectId"],
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "responseError400": {
+          "status": 400,
+          "body": {
+            "message": "string - ex: L'utilisateur n'est pas dans cet espace"
+          }
+        },
+        "responseError403": {
+          "status": 403,
+          "body": {
+            "message": "string - ex: Vous n'êtes pas administrateur de cet espace"
+          }
+        },
+        "note": "Retire un utilisateur de l'espace. L'utilisateur est retiré de usersList ET adminList (s'il y est). Seuls les admins peuvent retirer des utilisateurs."
+      }
+    },
+    "tasks": {
+      "getAllBySpace": {
+        "method": "GET",
+        "path": "/tasks/space/:spaceId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": [
+            {
+              "id": "string - MongoDB ObjectId",
+              "name": "string",
+              "description": "string",
+              "color": "string",
+              "status": "string - enum: todo, in-progress, done",
+              "dueDate": "string - ISO 8601, optionnel",
+              "assignedTo": "string - MongoDB ObjectId, optionnel",
+              "createdBy": "string - MongoDB ObjectId",
+              "defaultAdmin": "string - MongoDB ObjectId",
+              "adminList": ["string - MongoDB ObjectId"],
+              "spaceId": "string - MongoDB ObjectId",
+              "createdAt": "string - ISO 8601",
+              "updatedAt": "string - ISO 8601"
+            }
+          ]
+        },
+        "responseError": {
+          "status": 404,
+          "body": {
+            "message": "string - ex: Espace introuvable"
+          }
+        },
+        "note": "Récupère toutes les tâches d'un espace. Retourne un tableau vide [] si aucune tâche."
+      },
+      "getMyTasks": {
+        "method": "GET",
+        "path": "/tasks/space/:spaceId/my-tasks",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": [
+            {
+              "id": "string - MongoDB ObjectId",
+              "name": "string",
+              "description": "string",
+              "color": "string",
+              "status": "string",
+              "createdBy": "string - MongoDB ObjectId",
+              "defaultAdmin": "string - MongoDB ObjectId",
+              "adminList": ["string - MongoDB ObjectId"],
+              "spaceId": "string - MongoDB ObjectId",
+              "createdAt": "string - ISO 8601",
+              "updatedAt": "string - ISO 8601"
+            }
+          ]
+        },
+        "note": "Récupère les tâches assignées à l'utilisateur authentifié dans un espace."
+      },
+      "create": {
+        "method": "POST",
+        "path": "/tasks/space/:spaceId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "pathParams": {
+          "spaceId": "string - MongoDB ObjectId"
+        },
+        "body": {
+          "name": "string - requis",
+          "color": "string - optionnel, défaut #A8E6CF",
+          "items": ["object"] - optionnel, tableau vide par défaut
+        },
+        "responseSuccess": {
+          "status": 201,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "color": "string",
+            "status": "string",
+            "createdBy": "string - MongoDB ObjectId",
+            "defaultAdmin": "string - MongoDB ObjectId",
+            "adminList": ["string - MongoDB ObjectId"],
+            "spaceId": "string - MongoDB ObjectId",
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "note": "Crée une nouvelle tâche dans un espace. Le backend doit définir createdBy et defaultAdmin avec l'ID de l'utilisateur authentifié."
+      },
+      "update": {
+        "method": "PUT",
+        "path": "/tasks/:taskId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis",
+          "Content-Type": "application/json"
+        },
+        "pathParams": {
+          "taskId": "string - MongoDB ObjectId"
+        },
+        "body": {
+          "name": "string - optionnel",
+          "color": "string - optionnel",
+          "status": "string - optionnel",
+          "items": ["object"] - optionnel
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "id": "string - MongoDB ObjectId",
+            "name": "string",
+            "description": "string",
+            "color": "string",
+            "status": "string",
+            "createdBy": "string - MongoDB ObjectId",
+            "defaultAdmin": "string - MongoDB ObjectId",
+            "adminList": ["string - MongoDB ObjectId"],
+            "spaceId": "string - MongoDB ObjectId",
+            "createdAt": "string - ISO 8601",
+            "updatedAt": "string - ISO 8601"
+          }
+        },
+        "note": "Met à jour une tâche. Vérifier les permissions (admin ou créateur)."
+      },
+      "delete": {
+        "method": "DELETE",
+        "path": "/tasks/:taskId",
+        "headers": {
+          "Authorization": "Bearer <token> - requis"
+        },
+        "pathParams": {
+          "taskId": "string - MongoDB ObjectId"
+        },
+        "responseSuccess": {
+          "status": 200,
+          "body": {
+            "message": "string - ex: Tâche supprimée avec succès"
+          }
+        },
+        "note": "Supprime une tâche. Vérifier les permissions (admin ou créateur)."
+      }
+    }
+  },
+  "importantNotes": {
+    "authentication": "Toutes les routes (sauf /auth/*) nécessitent le header Authorization: Bearer <token>. En cas d'erreur 401, le front redirige vers /auth.",
+    "spaces": {
+      "list": "GET /spaces doit retourner UNIQUEMENT les espaces où l'utilisateur authentifié est présent (dans adminList OU usersList). C'est CRITIQUE pour que le front affiche les bons espaces.",
+      "create": "Lors de la création, le backend DOIT automatiquement ajouter l'utilisateur créateur dans adminList ET usersList.",
+      "permissions": "Seuls les admins (présents dans adminList) peuvent modifier, supprimer, ajouter ou retirer des utilisateurs."
+    },
+    "users": {
+      "search": "La recherche doit être insensible à la casse et chercher dans firstname, lastname ET email. Limiter à 10 résultats max."
+    },
+    "errors": {
+      "format": "Toutes les erreurs doivent retourner un objet avec une propriété 'message' contenant le message d'erreur.",
+      "statusCodes": {
+        "200": "Succès",
+        "201": "Créé avec succès",
+        "400": "Erreur de validation / Bad Request",
+        "401": "Non autorisé (token invalide ou manquant)",
+        "403": "Interdit (permissions insuffisantes)",
+        "404": "Non trouvé"
+      }
+    }
+  },
+  "frontendExpectations": {
+    "spaces": {
+      "onLogin": "Après login, le front appelle GET /spaces et affiche la liste des espaces retournés. Si le tableau est vide, seul l'espace personnel est affiché.",
+      "onCreate": "Après création d'un espace, le front ajoute l'espace à la liste locale et le sélectionne automatiquement.",
+      "onAddUser": "Après ajout d'un utilisateur, le front met à jour l'espace dans la liste locale avec la nouvelle version retournée par le backend."
+    },
+    "users": {
+      "search": "Le front utilise la recherche pour afficher un dropdown de sélection. Si aucun résultat, un message est affiché."
+    }
+  }
+}

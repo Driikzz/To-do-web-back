@@ -2,6 +2,11 @@ import bcrypt from 'bcryptjs';
 import { IUser } from '../models/user.model';
 import UserRepository from '../repositories/user.repository';
 
+const DEFAULT_SEARCH_LIMIT = 8;
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 class UserService {
   async create(data: Pick<IUser, 'email' | 'password' | 'firstname' | 'lastname'>) {
     try {
@@ -25,6 +30,41 @@ class UserService {
     }
   }
 
+  async findById(id: string) {
+    try {
+      return await UserRepository.findById(id);
+    } catch (error) {
+      throw new Error("Erreur lors de la récupération de l'utilisateur");
+    }
+  }
+
+  async getPublicById(id: string) {
+    const user = await this.findById(id);
+    return user ? this.toPublic(user) : null;
+  }
+
+  async searchUsers(query: string, limit = DEFAULT_SEARCH_LIMIT) {
+    try {
+      const trimmed = query.trim();
+      if (!trimmed) {
+        return [];
+      }
+      const escaped = escapeRegex(trimmed);
+      const emailRegex = new RegExp(`^${escaped}`, 'i');
+      const nameRegex = new RegExp(escaped, 'i');
+
+      const users = await UserRepository.searchByQuery(emailRegex, nameRegex, limit);
+      return users.map((user) => ({
+        id: user._id.toString(),
+        firstname: user.firstname,
+        lastname: user.lastname,
+        email: user.email,
+      }));
+    } catch (error) {
+      throw new Error('Erreur lors de la recherche des utilisateurs');
+    }
+  }
+
   async verifyPassword(user: IUser, candidate: string) {
     return bcrypt.compare(candidate, user.password);
   }
@@ -32,7 +72,7 @@ class UserService {
   toPublic(user: IUser) {
     const { _id, email, firstname, lastname, createdAt, updatedAt } = user;
     return {
-      id: _id.toHexString(),
+      id: typeof _id === 'string' ? _id : _id.toString(),
       email,
       firstname,
       lastname,
@@ -40,6 +80,7 @@ class UserService {
       updatedAt,
     };
   }
+  
 }
 
 export default new UserService();
