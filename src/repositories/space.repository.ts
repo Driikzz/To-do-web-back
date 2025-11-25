@@ -8,7 +8,12 @@ class SpaceRepository {
                 throw new Error("Identifiant utilisateur invalide");
             }
             const userObjectId = new Types.ObjectId(userId);
-            return SpaceModel.find({ usersList: { $in: [userObjectId] } } as any);
+            return SpaceModel.find({
+                $or: [
+                    { usersList: { $in: [userObjectId] } },
+                    { adminList: { $in: [userObjectId] } },
+                ],
+            } as any);
         } catch (error) {
             throw new Error("Erreur lors de la récupération des espaces");
         }
@@ -47,6 +52,28 @@ class SpaceRepository {
             return deletedSpace;
         } catch (error) {
             throw new Error("Erreur lors de la suppression de l'espace");
+        }
+    }
+
+    addUserToSpace = async (id: string, userId: Types.ObjectId) => {
+        try {
+            const addedUser = await SpaceModel.findByIdAndUpdate(id, { $push: { usersList: userId } }, { new: true });
+            return addedUser;
+        } catch (error) {
+            throw new Error("Erreur lors de l'ajout d'un utilisateur à l'espace");
+        }
+    }
+
+    removeUserFromSpace = async (id: string, userId: Types.ObjectId) => {
+        try {
+            const removedUser = await SpaceModel.findByIdAndUpdate(
+                id,
+                { $pull: { usersList: userId, adminList: userId } },
+                { new: true },
+            );
+            return removedUser;
+        } catch (error) {
+            throw new Error("Erreur lors de la suppression d'un utilisateur de l'espace");
         }
     }
 }

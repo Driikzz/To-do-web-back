@@ -29,11 +29,11 @@ class AuthService {
       if (!user) {
         throw new Error('Identifiants invalides');
       }
-      const isPasswordValid = await UserService.verifyPassword(user, payload.password);
+      const isPasswordValid = await UserService.verifyPassword(user as IUser, payload.password);
       if (!isPasswordValid) {
         throw new Error('Identifiants invalides');
       }
-      return this.buildAuthResponse(user);
+      return this.buildAuthResponse(user as IUser);
     } catch (error) {
       throw new Error('Erreur lors de la connexion');
     }
